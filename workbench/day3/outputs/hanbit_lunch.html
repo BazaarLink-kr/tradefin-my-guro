@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한빛식당 밥 예보</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root { --accent: #1f6feb; --warn: #d9480f; --gray: #868e96; --bg: #f5f6f8; --card: #ffffff; --ink: #1d2329; --sub: #5c6670; --line: #e3e6ea; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: "Noto Sans KR", sans-serif; font-size: 16px; line-height: 1.6;
+         word-break: keep-all; overflow-wrap: break-word; }
+  main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 48px; }
+  .head h1 { margin: 0 0 4px; font-size: 28px; }
+  .intro { margin: 0; color: var(--sub); font-size: 15px; }
+  .section { margin-top: 32px; }
+  .section h2 { font-size: 22px; margin: 0 0 8px; padding-left: 10px; border-left: 4px solid var(--accent); }
+  .lead { color: var(--sub); font-size: 15px; margin: 0 0 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
+  .card.wide { grid-column: 1 / -1; }
+  .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .tag { color: var(--sub); font-size: 14px; font-weight: 500; }
+  .badge { color: #fff; font-size: 14px; font-weight: 700; padding: 2px 12px; border-radius: 999px; white-space: nowrap; }
+  .card h3 { margin: 8px 0 2px; font-size: 18px; }
+  .quote { margin: 0 0 8px; color: var(--sub); font-size: 15px; }
+  .nums { margin: 0; font-size: 15px; font-weight: 500; }
+  .extra { margin: 2px 0 0; font-size: 14px; color: var(--sub); }
+  .chart { position: relative; height: 130px; margin-top: 10px; }
+  .chart.tall { height: 340px; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="head">
+  <h1>한빛식당 밥 예보</h1>
+  <p class="intro">(가상) 한빛정밀(주) 본사 구내식당 · 기록 기간 2025-10-01 ~ 2026-10-15 · 만든 사람 총무팀 최 대리(가상)</p>
+</header>
+
+<section class="section" id="beliefs">
+  <h2>영양사님 감 검증</h2>
+  <p class="lead">출근 인원이 다른 날도 견줄 수 있게 <b>출근 100명당 식수</b>(식수 ÷ 출근예정 × 100)로 비교했습니다. 행사가 없고 월급날이 아닌 날 205일만 썼습니다(월급날 카드는 월급날 모두).
+  100명당 2명 이상 차이 나면 '차이 있음'(사람이 정한 선) — 믿음대로면 <b>맞음</b>, 차이가 2명보다 작으면 <b>반만</b>, 반대면 <b>틀림</b>.</p>
+  <div class="grid">
+<article class="card">
+  <div class="card-top"><span class="tag">믿음 1</span><span class="badge" style="background:#1f6feb">맞음</span></div>
+  <h3>비 오는 날엔 다들 구내식당으로 와요.</h3>
+  <p class="quote">우산 쓰고 나가기 귀찮거든요.</p>
+  <p class="nums">비 오는 날 73.4명 · 맑은 날 65.3명 — 비 오는 날이 100명당 8.1명 많음</p>
+  
+  <div class="chart"><canvas id="belief-chart-0" aria-label="믿음 1 막대 그래프"></canvas></div>
+</article>
+<article class="card">
+  <div class="card-top"><span class="tag">믿음 2</span><span class="badge" style="background:#1f6feb">맞음</span></div>
+  <h3>금요일 점심은 썰렁해요.</h3>
+  <p class="quote">다들 밖에서 맛있는 거 먹고 싶어 하죠.</p>
+  <p class="nums">금요일 60.0명 · 월–목 69.6명 — 금요일이 100명당 9.6명 적음</p>
+  
+  <div class="chart"><canvas id="belief-chart-1" aria-label="믿음 2 막대 그래프"></canvas></div>
+</article>
+<article class="card wide">
+  <div class="card-top"><span class="tag">믿음 3</span><span class="badge" style="background:#868e96">반만</span></div>
+  <h3>돈가스 데이가 최고 인기예요.</h3>
+  <p class="quote">돈가스 나오는 날은 무조건 넉넉히!</p>
+  <p class="nums">1등 카레 72.3명 · 돈가스 72.1명(10개 메뉴 중 2등) — 1등과 0.2명 차이</p>
+  
+  <div class="chart tall"><canvas id="belief-chart-2" aria-label="믿음 3 막대 그래프"></canvas></div>
+</article>
+<article class="card">
+  <div class="card-top"><span class="tag">믿음 4</span><span class="badge" style="background:#d9480f">틀림</span></div>
+  <h3>여름에 더우면 덜 와요.</h3>
+  <p class="quote">다들 시원한 냉면집으로 가는 것 같아요.</p>
+  <p class="nums">31도 이상 72.8명 · 25–31도 70.1명 — 31도 이상이 100명당 2.8명 많음</p>
+  <p class="extra">31도 이상인 날 20일</p>
+  <div class="chart"><canvas id="belief-chart-3" aria-label="믿음 4 막대 그래프"></canvas></div>
+</article>
+<article class="card">
+  <div class="card-top"><span class="tag">믿음 5</span><span class="badge" style="background:#d9480f">틀림</span></div>
+  <h3>월요일엔 입맛이 없어서 적게 와요.</h3>
+  <p class="quote">주말 지나고 다들 기운이 없잖아요.</p>
+  <p class="nums">월요일 71.7명 · 화–목 68.9명 — 월요일이 100명당 2.8명 많음</p>
+  
+  <div class="chart"><canvas id="belief-chart-4" aria-label="믿음 5 막대 그래프"></canvas></div>
+</article>
+<article class="card">
+  <div class="card-top"><span class="tag">메모에 없던 규칙</span><span class="badge" style="background:#868e96">차이 있음</span></div>
+  <h3>월급날엔?</h3>
+  <p class="quote">메모에 없던 규칙 — 데이터에서 따로 견주어 본 것</p>
+  <p class="nums">월급날 56.4명 · 보통 날 67.8명 — 월급날이 100명당 11.5명 적음</p>
+  
+  <div class="chart"><canvas id="belief-chart-5" aria-label="메모에 없던 규칙 막대 그래프"></canvas></div>
+</article>
+  </div>
+</section>
+</main>
+<script id="page-data" type="application/json">{"beliefs": [{"highlight": null, "labels": ["비 오는 날 (50일)", "맑은 날 (94일)"], "values": [73.4, 65.3], "verdict": "맞음"}, {"highlight": null, "labels": ["금요일 (38일)", "월–목 (167일)"], "values": [60.0, 69.6], "verdict": "맞음"}, {"highlight": "돈가스", "labels": ["카레 (21일)", "돈가스 (19일)", "치킨마요 (23일)", "제육볶음 (18일)", "김치찌개 (24일)", "비빔밥 (21일)", "짜장 (26일)", "국수 (24일)", "생선구이 (15일)", "샐러드 (14일)"], "values": [72.3, 72.1, 71.1, 69.6, 68.7, 67.7, 67.4, 66.1, 63.3, 55.0], "verdict": "반만"}, {"highlight": null, "labels": ["31도 이상 (20일)", "25–31도 (44일)"], "values": [72.8, 70.1], "verdict": "틀림"}, {"highlight": null, "labels": ["월요일 (41일)", "화–목 (126일)"], "values": [71.7, 68.9], "verdict": "틀림"}, {"highlight": null, "labels": ["월급날 (12일)", "보통 날 (205일)"], "values": [56.4, 67.8], "verdict": "차이 있음"}], "colors": {"accent": "#1f6feb", "gray": "#868e96", "light": "#d0d5dc", "warn": "#d9480f"}}</script>
+<script>
+(function () {
+  const D = JSON.parse(document.getElementById("page-data").textContent);
+  const C = D.colors;
+  const verdictColor = { "맞음": C.accent, "반만": C.gray, "틀림": C.warn };
+  if (typeof Chart === "undefined") return;
+  Chart.defaults.font.family = '"Noto Sans KR", sans-serif';
+  Chart.defaults.font.size = 14;
+  Chart.defaults.color = "#5c6670";
+  D.beliefs.forEach(function (b, i) {
+    const main = verdictColor[b.verdict] || C.gray;
+    const colors = b.labels.map(function (l, j) {
+      if (b.highlight) return l.indexOf(b.highlight + " ") === 0 ? main : C.light;
+      return j === 0 ? main : C.light;
+    });
+    new Chart(document.getElementById("belief-chart-" + i), {
+      type: "bar",
+      data: { labels: b.labels, datasets: [{ data: b.values, backgroundColor: colors, borderRadius: 4, barThickness: b.highlight ? 18 : 26 }] },
+      options: {
+        indexAxis: "y", responsive: true, maintainAspectRatio: false, animation: false,
+        plugins: { legend: { display: false },
+                   tooltip: { callbacks: { label: function (c) { return "100명당 " + c.parsed.x + "명"; } } } },
+        scales: { x: { min: 0, max: 100, ticks: { stepSize: 25 }, grid: { color: "#eef0f3" } },
+                  y: { grid: { display: false } } }
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>
