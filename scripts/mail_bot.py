@@ -19,6 +19,7 @@ import html
 import json
 import re
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from email import policy
@@ -479,34 +480,67 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--model", default="sonnet", help="AI 모델 별명(기본 sonnet)")
     args = ap.parse_args(argv)
 
+    t0 = time.perf_counter()
+    started = datetime.now(KST)
+    engine = "no-ai" if args.no_ai else "ai"
+    out_dir = OUT_NO_AI if args.no_ai else OUT_AI
+
     contacts = read_csv(CONTACTS_CSV)
     profiles = read_csv(PROFILE_CSV)
     paths = sorted((p for d in INBOX if d.is_dir() for p in d.glob("*.eml")), key=lambda p: p.name)
     mails = [load_mail(p, contacts, profiles) for p in paths]
 
-    ai_results: list[dict | None] = [None] * len(mails)
-    ai_calls = 0
-    if not args.no_ai and mails:
-        with ThreadPoolExecutor(max_workers=3) as pool:
-            ai_results = list(pool.map(lambda m: ask_ai(m, profiles, args.model), mails))
-        ai_calls = len(mails)
+    # 장부(「5」) — 엔진마다 따로 · {sha256: 결과}
+    ledger_path = out_dir / "mail_ledger.json"
+    ledger: dict[str, dict] = json.loads(ledger_path.read_text(encoding="utf-8")) if ledger_path.is_file() else {}
+    new_mails = [m for m in mails if m["sha256"] not in ledger]
 
-    results = [judge(m, contacts, profiles, a, args.model) for m, a in zip(mails, ai_results)]
+    ai_results: list[dict | None] = [None] * len(new_mails)
+    ai_calls = 0
+    if not args.no_ai and new_mails:
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            ai_results = list(pool.map(lambda m: ask_ai(m, profiles, args.model), new_mails))
+        ai_calls = len(new_mails)
+
+    fresh: dict[str, dict] = {}
+    for m, a in zip(new_mails, ai_results):
+        r = judge(m, contacts, profiles, a, args.model)
+        fresh[m["sha256"]] = r
+        if a is None or a["ok"]:                     # AI 호출이 실패한 메일은 장부에 넣지 않는다(다음에 다시 묻는다)
+            ledger[m["sha256"]] = r
+    results = []
+    for m in mails:                                   # 지금 받은편지함의 메일만 · 파일 이름 순
+        r = dict(fresh.get(m["sha256"]) or ledger[m["sha256"]])
+        r["file"] = m["file"]
+        results.append(r)
+
     count = {st: sum(r["status"] == st for r in results) for st in STATUS_ORDER}
-    out_dir = OUT_NO_AI if args.no_ai else OUT_AI
-    risk = {"engine": "no-ai" if args.no_ai else "ai", "model": "" if args.no_ai else args.model,
-            "count": count, "mails": results}
-    write_text(out_dir / "mail_risk.json", json.dumps(risk, ensure_ascii=False, indent=2) + "\n")
+    risk = {"engine": engine, "model": "" if args.no_ai else args.model, "count": count, "mails": results}
+    risk_text = json.dumps(risk, ensure_ascii=False, indent=2) + "\n"
+    write_text(out_dir / "mail_risk.json", risk_text)
+    write_text(ledger_path, json.dumps(dict(sorted(ledger.items())), ensure_ascii=False, indent=2) + "\n")
     write_text(out_dir / "mail_triage.md", triage_md(results))
     engine_label = "규칙만(--no-ai)" if args.no_ai else f"AI({args.model})"
     write_text(out_dir / "mail_board.html",
-               board_html(results, count, len(mails), engine_label, datetime.now(KST)))
+               board_html(results, count, len(new_mails), engine_label, started))
+
+    # 실행 기록 — 두 엔진 함께 한 파일
+    log_path = OUT_AI / "mail_log.csv"
+    first = not log_path.is_file()
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    with log_path.open("a", encoding="utf-8-sig" if first else "utf-8", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        if first:
+            w.writerow(["run_at", "engine", "new", "ai_calls", "stop", "check", "log", "seconds"])
+        w.writerow([started.strftime("%Y-%m-%dT%H:%M:%S%z"), engine, len(new_mails), ai_calls,
+                    count["멈춤"], count["확인"], count["기록"], f"{time.perf_counter() - t0:.1f}"])
 
     for r in results:
         nos = ", ".join(str(s["no"]) for s in r["signals"]) or "없음"
         inj = " · 지시문 무시" if r["injection"] else ""
         print(f"{r['file']} · {r['buyer_id']} {r['buyer_name']} · {r['total']}점 · {r['status']} · 신호 {nos}{inj}")
-    print(f"새 메일 {len(mails)}통 · AI 호출 {ai_calls}번 · 멈춤 {count['멈춤']} · 확인 {count['확인']} · 기록 {count['기록']}")
+    print(f"새 메일 {len(new_mails)}통 · AI 호출 {ai_calls}번 · 멈춤 {count['멈춤']} · 확인 {count['확인']} · 기록 {count['기록']}")
+    print(f"결과 지문 {hashlib.sha256(risk_text.encode('utf-8')).hexdigest()[:12]}")
     return 0
 
 
